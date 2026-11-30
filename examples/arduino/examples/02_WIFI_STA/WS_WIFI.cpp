@@ -287,8 +287,8 @@ void handleRoot() {
     "            <button class=\"btn\" id=\"RS485RateConfig\" onclick=\"SetRS485BaudRate()\">Set BaudRate</button>" + 
     "            <label for=\"RS485Send\" style=\"font-weight:normal;\">RS485 Send Data: </label> "+
     "            <select id=\"DataType\" style=\"width: 120px; text-align: left;\">" + 
-    "                <option value=\"0\">字符串(char)</option>" + 
-    "                <option value=\"1\">十六进制(hex)</option>" + 
+    "                <option value=\"0\">Text (char)</option>" +
+    "                <option value=\"1\">Hexadecimal (hex)</option>" +
     "            </select>" + 
     "            <span><br style=\"margin-bottom: 20px;\"></span>" + 
     "            <input type=\"text\" id=\"RS485SendData\" style=\"width: 500px;\" value=\"12\" oninput=\"handleRS485Input(this)\">" +   
@@ -297,14 +297,12 @@ void handleRoot() {
     "            <span><br></span>" + 
     "            <label for=\"RS485Read\" style=\"font-weight:normal;\">RS485 Receive Data: </label> "+
     "            <select id=\"RS485ReadDataType\" style=\"width: 120px; text-align: left;\">" + 
-    "                <option value=\"0\">字符串(char)</option>" + 
-    "                <option value=\"1\">十六进制(hex)</option>" + 
+    "                <option value=\"0\">Text (char)</option>" +
+    "                <option value=\"1\">Hexadecimal (hex)</option>" +
     "            </select>" +   
     "            <button class=\"btn\" id=\"RS485ReadDataTypeConfig\" onclick=\"RS485Config()\">Set Config</button>" +
     "            <span><br></span>" +  
-    "            <span style=\"font-size: 8px;\">  注意：配置为字符串时，发送端发送数据若存在不可打印字符(0x00~0x1F, 0x7F)将会出现空白数据</span>" + 
-    "            <span><br></span>" +  
-    "            <span style=\"font-size: 8px;\">  Note: When configured as a string, if the data sent by the sender contains non-printable characters (0x00~0x1F, 0x7F), blank data will appear</span>" +  
+    "            <span style=\"font-size: 8px;\">  Note: In text mode, non-printable bytes (0x00-0x1F or 0x7F) may appear blank.</span>" +
     "            <textarea  id=\"RS485ReadData\" style=\"width: 500px; height: 100px; resize: vertical; word-break: break-all;\" placeholder=\"No data was received...\" ></textarea>" + 
     "        </div>" + 
     "    </div>"+
@@ -332,8 +330,8 @@ void handleRoot() {
     "            <button class=\"btn\" id=\"RS232RateConfig\" onclick=\"SetRS232BaudRate()\">Set BaudRate</button>" + 
     "            <label for=\"RS232Send\" style=\"font-weight:normal;\">RS232 Send Data: </label> "+
     "            <select id=\"RS232DataType\" style=\"width: 120px; text-align: left;\">" + 
-    "                <option value=\"0\">字符串(char)</option>" + 
-    "                <option value=\"1\">十六进制(hex)</option>" + 
+    "                <option value=\"0\">Text (char)</option>" +
+    "                <option value=\"1\">Hexadecimal (hex)</option>" +
     "            </select>" + 
     "            <span><br style=\"margin-bottom: 20px;\"></span>" + 
     "            <input type=\"text\" id=\"RS232SendData\" style=\"width: 500px;\" value=\"12\" oninput=\"handleRS232Input(this)\">" +   
@@ -342,8 +340,8 @@ void handleRoot() {
     "            <span><br></span>" + 
     "            <label for=\"RS232Read\" style=\"font-weight:normal;\">RS232 Receive Data: </label> "+
     "            <select id=\"RS232ReadDataType\" style=\"width: 120px; text-align: left;\">" + 
-    "                <option value=\"0\">字符串(char)</option>" + 
-    "                <option value=\"1\">十六进制(hex)</option>" + 
+    "                <option value=\"0\">Text (char)</option>" +
+    "                <option value=\"1\">Hexadecimal (hex)</option>" +
     "            </select>" +   
     "            <button class=\"btn\" id=\"RS232ReadDataTypeConfig\" onclick=\"RS232Config()\">Set Config</button>" +
     "            <span><br></span>" +  
@@ -592,13 +590,13 @@ void handleRTCPage() {
     "            <input type=\"text\" id=\"DateBox3\" style=\"width: 50px;\" value=\"20\">" + 
     "            <span>&nbsp;&nbsp;&nbsp;</span>" + 
     "            <select id=\"Week\" style=\"width: 150px;\">" + 
-    "                <option value=\"1\">星期一(Monday)</option>" + 
-    "                <option value=\"2\">星期二(Tuesday)</option>" + 
-    "                <option value=\"3\">星期三(Wednesday)</option>" + 
-    "                <option value=\"4\">星期四(Thursday)</option>" + 
-    "                <option value=\"5\">星期五(Friday)</option>" + 
-    "                <option value=\"6\">星期六(Saturday)</option>" + 
-    "                <option value=\"0\">星期日(Sunday)</option>" + 
+    "                <option value=\"1\">Monday</option>" +
+    "                <option value=\"2\">Tuesday</option>" +
+    "                <option value=\"3\">Wednesday</option>" +
+    "                <option value=\"4\">Thursday</option>" +
+    "                <option value=\"5\">Friday</option>" +
+    "                <option value=\"6\">Saturday</option>" +
+    "                <option value=\"0\">Sunday</option>" +
     "            </select>" + 
     "        </div>" + 
     "        <div class=\"form-group\">" + 
@@ -614,8 +612,8 @@ void handleRTCPage() {
     "            <input type=\"text\" id=\"SerialData\" style=\"width: 500px; text-align: left;\" value=\"12\" oninput=\"handleSerialInput(this)\">" + 
     "            <span><br></span>" + 
     "            <select id=\"DataType\" style=\"width: 120px; text-align: left;\">" + 
-    "                <option value=\"0\">字符串(char)</option>" + 
-    "                <option value=\"1\">十六进制(hex)</option>" + 
+    "                <option value=\"0\">Text (char)</option>" +
+    "                <option value=\"1\">Hexadecimal (hex)</option>" +
     "            </select>" + 
     "        </div>" + 
     "        <div class=\"form-group\">" + 
@@ -623,14 +621,14 @@ void handleRTCPage() {
     "            <div style=\"display: flex; align-items: center; gap: 10px; margin-top: 5px;\">" +
     "                <input type=\"text\" id=\"CycleDuration\" style=\"width: 100px; display:none;\" value=\"100\">" + 
     "                <select id=\"CycleBox1\" style=\"width: 150px; text-align: left;\">" + 
-    "                    <option value=\"0\">无重复(Aperiodicity)</option>" + 
-    "                    <option value=\"1\">毫秒(Milliseconds)</option>" +  
-    "                    <option value=\"2\">秒(Seconds)</option>" + 
-    "                    <option value=\"3\">分(Minutes)</option>" + 
-    "                    <option value=\"4\">小时(Hours)</option>" + 
-    "                    <option value=\"5\">每天(Everyday)</option>" + 
-    "                    <option value=\"6\">每周(Weekly)</option>" + 
-    "                    <option value=\"7\">每月(Monthly)</option>" + 
+    "                    <option value=\"0\">No repeat</option>" +
+    "                    <option value=\"1\">Milliseconds</option>" +
+    "                    <option value=\"2\">Seconds</option>" +
+    "                    <option value=\"3\">Minutes</option>" +
+    "                    <option value=\"4\">Hours</option>" +
+    "                    <option value=\"5\">Daily</option>" +
+    "                    <option value=\"6\">Weekly</option>" +
+    "                    <option value=\"7\">Monthly</option>" +
     "                </select>" + 
     "            </div>" +
     "        </div>" + 
@@ -648,13 +646,13 @@ void handleRTCPage() {
     "            <input type=\"text\" id=\"RtcDateBox3\" style=\"width: 50px;\" value=\"20\">" + 
     "            <span>&nbsp;&nbsp;&nbsp;</span>" + 
     "            <select id=\"RtcWeek\" style=\"width: 150px;\">" + 
-    "                <option value=\"1\">星期一(Monday)</option>" + 
-    "                <option value=\"2\">星期二(Tuesday)</option>" + 
-    "                <option value=\"3\">星期三(Wednesday)</option>" + 
-    "                <option value=\"4\">星期四(Thursday)</option>" + 
-    "                <option value=\"5\">星期五(Friday)</option>" + 
-    "                <option value=\"6\">星期六(Saturday)</option>" + 
-    "                <option value=\"0\">星期日(Sunday)</option>" + 
+    "                <option value=\"1\">Monday</option>" +
+    "                <option value=\"2\">Tuesday</option>" +
+    "                <option value=\"3\">Wednesday</option>" +
+    "                <option value=\"4\">Thursday</option>" +
+    "                <option value=\"5\">Friday</option>" +
+    "                <option value=\"6\">Saturday</option>" +
+    "                <option value=\"0\">Sunday</option>" +
     "            </select>" + 
     "        </div>" + 
     "        <div class=\"form-group\">" + 
@@ -713,13 +711,13 @@ String escapeJson(const char* input) {
   return output;
 }
 void handleGetRateConfig() {
-  // 构造 JSON 响应字符串
+  // Build the JSON response body.
   String json = "{";
   json += "\"rs485_baud\": \"" + String(RS485_BaudRate) + "\",";
   json += "\"rs232_baud\": \"" + String(RS232_BaudRate) + "\"";
   json += "}";
 
-  // 发送响应
+  // Send the response.
   server.send(200, "application/json", json);
 }
 
@@ -1011,7 +1009,7 @@ void WebTask(void *parameter) {
 int hexCharToByte(char high, char low) {
     int highValue = (high >= '0' && high <= '9') ? (high - '0') : (high >= 'A' && high <= 'F') ? (high - 'A' + 10) : (high - 'a' + 10);
     int lowValue = (low >= '0' && low <= '9') ? (low - '0') : (low >= 'A' && low <= 'F') ? (low - 'A' + 10) : (low - 'a' + 10);
-    return (highValue << 4) | lowValue;  // 将高4位和低4位合并为一个字节
+    return (highValue << 4) | lowValue;  // Combine the high and low nibbles into one byte.
 }
 // String decoding
 bool ParseRTCData(const char* Text, datetime_t* dt, Web_Receive* SerialData, Repetition_event* cycleEvent) {    
