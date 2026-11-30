@@ -1,0 +1,8 @@
+menu "RS485 / RS232 example"
+    config WS_STA_SSID
+        string "Station Wi-Fi SSID"
+        default "realme"
+    config WS_STA_PASSWORD
+        string "Station Wi-Fi password"
+        default "16338680"
+endmenu

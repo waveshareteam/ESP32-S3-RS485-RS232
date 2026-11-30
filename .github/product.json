@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/waveshareteam/esp32-repo-template/v1/schema/product.schema.json",
+  "product": "ESP32-S3-RS485-RS232",
+  "product_url": "https://www.waveshare.com/ESP32-S3-RS485-RS232.htm",
+  "tier": 0,
+  "target": "esp32s3",
+  "esp_idf": {
+    "versions": [
+      "v5.5.2"
+    ]
+  },
+  "arduino": {
+    "core": "3.2.1",
+    "fqbn": "esp32:esp32:esp32s3:FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,CDCOnBoot=cdc"
+  }
+}

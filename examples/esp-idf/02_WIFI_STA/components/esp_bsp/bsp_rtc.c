@@ -1,0 +1,172 @@
+#include "bsp_rtc.h"
+
+#include "driver/gpio.h"
+#include "driver/i2c.h"
+#include "esp_check.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/semphr.h"
+#include <string.h>
+
+#define PCF85063_ADDR 0x51
+
+static const char *TAG = "bsp_rtc";
+
+static bool s_i2c_ready;
+static SemaphoreHandle_t s_rtc_mutex;
+static datetime_t s_datetime_now = {2026, 6, 29, 1, 0, 0, 0};
+static int64_t s_datetime_base_us;
+static datetime_t s_datetime_base;
+static TaskHandle_t s_rtc_task_handle;
+
+static void datetime_set_base(datetime_t t)
+{
+    s_datetime_now = t;
+    s_datetime_base = t;
+    s_datetime_base_us = esp_timer_get_time();
+}
+
+static esp_err_t i2c_write_reg(uint8_t addr, uint8_t reg, const uint8_t *data, size_t len)
+{
+    uint8_t buf[16];
+    if (len + 1 > sizeof(buf)) {
+        return ESP_ERR_INVALID_SIZE;
+    }
+    buf[0] = reg;
+    memcpy(&buf[1], data, len);
+    return i2c_master_write_to_device(WS_I2C_NUM, addr, buf, len + 1, pdMS_TO_TICKS(WS_I2C_TIMEOUT_MS));
+}
+
+static esp_err_t i2c_read_reg(uint8_t addr, uint8_t reg, uint8_t *data, size_t len)
+{
+    return i2c_master_write_read_device(WS_I2C_NUM, addr, &reg, 1, data, len, pdMS_TO_TICKS(WS_I2C_TIMEOUT_MS));
+}
+
+static esp_err_t ws_i2c_init(void)
+{
+    if (s_i2c_ready) {
+        return ESP_OK;
+    }
+
+    i2c_config_t conf = {
+        .mode = I2C_MODE_MASTER,
+        .sda_io_num = WS_I2C_SDA_IO,
+        .scl_io_num = WS_I2C_SCL_IO,
+        .sda_pullup_en = GPIO_PULLUP_ENABLE,
+        .scl_pullup_en = GPIO_PULLUP_ENABLE,
+        .master.clk_speed = WS_I2C_FREQ_HZ,
+    };
+    ESP_RETURN_ON_ERROR(i2c_param_config(WS_I2C_NUM, &conf), TAG, "i2c config failed");
+    ESP_RETURN_ON_ERROR(i2c_driver_install(WS_I2C_NUM, conf.mode, 0, 0, 0), TAG, "i2c install failed");
+    s_i2c_ready = true;
+
+    return ESP_OK;
+}
+
+static bool rtc_read(datetime_t *t)
+{
+    uint8_t buf[7];
+    if (i2c_read_reg(PCF85063_ADDR, 0x04, buf, sizeof(buf)) != ESP_OK) {
+        return false;
+    }
+    t->second = ws_bcd_to_dec(buf[0] & 0x7F);
+    t->minute = ws_bcd_to_dec(buf[1] & 0x7F);
+    t->hour = ws_bcd_to_dec(buf[2] & 0x3F);
+    t->day = ws_bcd_to_dec(buf[3] & 0x3F);
+    t->dotw = ws_bcd_to_dec(buf[4] & 0x07);
+    t->month = ws_bcd_to_dec(buf[5] & 0x1F);
+    t->year = (uint16_t)(1970 + ws_bcd_to_dec(buf[6]));
+    return !(buf[0] & 0x80) && t->month >= 1 && t->month <= 12 &&
+           t->day >= 1 && t->day <= 31 && t->dotw <= 6 &&
+           t->hour <= 23 && t->minute <= 59 && t->second <= 59;
+}
+
+esp_err_t bsp_rtc_set(datetime_t t)
+{
+    xSemaphoreTake(s_rtc_mutex, portMAX_DELAY);
+    datetime_set_base(t);
+    uint8_t buf[7] = {
+        ws_dec_to_bcd(t.second),
+        ws_dec_to_bcd(t.minute),
+        ws_dec_to_bcd(t.hour),
+        ws_dec_to_bcd(t.day),
+        ws_dec_to_bcd(t.dotw),
+        ws_dec_to_bcd(t.month),
+        ws_dec_to_bcd((uint8_t)(t.year >= 1970 ? t.year - 1970 : t.year)),
+    };
+    esp_err_t err = i2c_write_reg(PCF85063_ADDR, 0x04, buf, sizeof(buf));
+    if (err == ESP_OK) {
+        ESP_LOGI(TAG, "RTC updated");
+    } else {
+        ESP_LOGW(TAG, "RTC write failed, software time updated only");
+    }
+    xSemaphoreGive(s_rtc_mutex);
+    return err;
+}
+
+datetime_t bsp_rtc_now(void)
+{
+    xSemaphoreTake(s_rtc_mutex, portMAX_DELAY);
+    datetime_t now = s_datetime_now;
+    xSemaphoreGive(s_rtc_mutex);
+    return now;
+}
+
+esp_err_t bsp_rtc_refresh(void)
+{
+    xSemaphoreTake(s_rtc_mutex, portMAX_DELAY);
+    datetime_t t;
+    if (rtc_read(&t)) {
+        datetime_set_base(t);
+        xSemaphoreGive(s_rtc_mutex);
+        return ESP_OK;
+    }
+
+    uint32_t elapsed = (uint32_t)((esp_timer_get_time() - s_datetime_base_us) / 1000000);
+    s_datetime_now = ws_datetime_add_seconds(s_datetime_base, elapsed);
+    xSemaphoreGive(s_rtc_mutex);
+    return ESP_FAIL;
+}
+
+static void rtc_task(void *arg)
+{
+    (void)arg;
+
+    while (1) {
+        (void)bsp_rtc_refresh();
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
+}
+
+esp_err_t bsp_rtc_init(void)
+{
+    s_rtc_mutex = xSemaphoreCreateMutex();
+    if (!s_rtc_mutex) return ESP_ERR_NO_MEM;
+    ESP_RETURN_ON_ERROR(ws_i2c_init(), TAG, "i2c init failed");
+    uint8_t control = 0x01;
+    if (i2c_write_reg(PCF85063_ADDR, 0, &control, 1) != ESP_OK) {
+        ESP_LOGW(TAG, "RTC unavailable; check I2C wiring. Using software time until recovery.");
+    }
+    datetime_t initial;
+    if (rtc_read(&initial)) {
+        s_datetime_now = initial;
+    } else {
+        ESP_LOGW(TAG, "PCF85063 RTC not readable, using uptime clock display");
+    }
+    datetime_set_base(s_datetime_now);
+    return ESP_OK;
+}
+
+esp_err_t bsp_rtc_start_task(void)
+{
+    if (!s_rtc_task_handle) {
+        BaseType_t ret = xTaskCreatePinnedToCore(rtc_task, "rtc_task", 3072, NULL, 3, &s_rtc_task_handle, 0);
+        if (ret != pdPASS) {
+            s_rtc_task_handle = NULL;
+            return ESP_ERR_NO_MEM;
+        }
+    }
+    return ESP_OK;
+}
